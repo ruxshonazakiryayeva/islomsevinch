@@ -77,14 +77,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Islom & Sevinch — Taklifnoma" },
+      { name: "description", content: "Islom va Sevinchning to'y taklifnomasi — 17-avgust 2026, 18:00. Sizning ishtirokingiz — biz uchun eng qadrli sovg'a." },
+      { property: "og:title", content: "Islom & Sevinch — Taklifnoma" },
+      { property: "og:description", content: "17-avgust 2026, 18:00 · Sizni to'yimizga taklif qilamiz" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
