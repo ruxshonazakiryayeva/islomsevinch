@@ -1,24 +1,481 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { translations, type Lang } from "@/lib/i18n";
+import heroBg from "@/assets/hero-bg.jpg";
+import venueExterior from "@/assets/venue-exterior.jpg";
+import venueInterior from "@/assets/venue-interior.jpg";
+import {
+  MapPin, Clock, Shirt, Sparkles, Heart, Copy, Check,
+  ChevronDown, Send, Users, Calendar as CalendarIcon,
+} from "lucide-react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: InvitationPage,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+const WEDDING_DATE = new Date("2026-08-17T18:00:00+05:00");
+const MAP_URL = "https://yandex.uz/maps/-/CTeMiV~N";
+
+type Rsvp = {
+  id: string;
+  guest_name: string;
+  guests_count: number;
+  attending: boolean;
+  comment: string | null;
+  created_at: string;
+};
+
+function useCountdown(target: Date) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const diff = Math.max(0, target.getTime() - now.getTime());
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff / 3600000) % 24);
+  const minutes = Math.floor((diff / 60000) % 60);
+  const seconds = Math.floor((diff / 1000) % 60);
+  return { days, hours, minutes, seconds };
+}
+
+function LangSwitcher({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
+  const langs: Lang[] = ["uz", "ru", "en"];
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="fixed top-4 right-4 z-50 flex gap-1 rounded-full border border-[--gold]/30 bg-cream/90 px-2 py-1 backdrop-blur-md shadow-soft">
+      {langs.map((l) => (
+        <button
+          key={l}
+          onClick={() => setLang(l)}
+          className={`px-3 py-1 text-xs tracking-widest uppercase rounded-full transition-all ${
+            lang === l ? "bg-[--gold] text-primary-foreground" : "text-foreground/70 hover:text-foreground"
+          }`}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function GoldDivider({ children }: { children?: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-center gap-3 text-[--gold] my-4">
+      <span className="h-px w-16 bg-gradient-to-r from-transparent to-[--gold]" />
+      {children ?? <span className="text-lg">✦</span>}
+      <span className="h-px w-16 bg-gradient-to-l from-transparent to-[--gold]" />
+    </div>
+  );
+}
+
+function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
+  return (
+    <div className="text-center mb-10">
+      <p className="text-xs tracking-[0.3em] text-[--gold] mb-3">{kicker}</p>
+      <h2 className="text-4xl md:text-5xl font-serif">{title}</h2>
+      <GoldDivider />
+    </div>
+  );
+}
+
+function InvitationPage() {
+  const [lang, setLang] = useState<Lang>("uz");
+  const [opened, setOpened] = useState(false);
+  const t = translations[lang];
+  const c = useCountdown(WEDDING_DATE);
+
+  // RSVP form
+  const [name, setName] = useState("");
+  const [count, setCount] = useState(1);
+  const [attending, setAttending] = useState<boolean | null>(null);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Guest list
+  const [rsvps, setRsvps] = useState<Rsvp[]>([]);
+  useEffect(() => {
+    supabase.from("rsvps").select("*").order("created_at", { ascending: false }).then(({ data }) => {
+      if (data) setRsvps(data as Rsvp[]);
+    });
+    const ch = supabase
+      .channel("rsvps-live")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "rsvps" }, (p) => {
+        setRsvps((prev) => [p.new as Rsvp, ...prev]);
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, []);
+
+  const stats = useMemo(() => {
+    const confirmed = rsvps.filter((r) => r.attending);
+    const declined = rsvps.filter((r) => !r.attending);
+    const totalGuests = confirmed.reduce((s, r) => s + r.guests_count, 0);
+    return { total: totalGuests, confirmed: confirmed.length, declined: declined.length };
+  }, [rsvps]);
+
+  const [copied, setCopied] = useState(false);
+  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  const shareText = `${t.names} — ${t.dateLine}`;
+
+  async function submitRsvp(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!name.trim() || attending === null) return;
+    setSubmitting(true);
+    const { error } = await supabase.from("rsvps").insert({
+      guest_name: name.trim().slice(0, 100),
+      guests_count: count,
+      attending,
+      comment: comment.trim() ? comment.trim().slice(0, 500) : null,
+    });
+    setSubmitting(false);
+    if (error) { setError(error.message); return; }
+    setSubmitted(true);
+    setName(""); setCount(1); setAttending(null); setComment("");
+  }
+
+  // Calendar grid (Aug 2026 starts on Saturday)
+  const calendarDays = useMemo(() => {
+    const first = new Date(2026, 7, 1); // Aug 1, 2026 = Saturday
+    const startWeekday = (first.getDay() + 6) % 7; // Mon=0
+    const daysInMonth = 31;
+    const cells: (number | null)[] = [];
+    for (let i = 0; i < startWeekday; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+    while (cells.length % 7 !== 0) cells.push(null);
+    return cells;
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
+      <LangSwitcher lang={lang} setLang={setLang} />
+
+      {/* HERO / LOCK SCREEN */}
+      <section
+        className="relative min-h-screen flex flex-col items-center justify-center px-6 text-center"
+        style={{
+          backgroundImage: `linear-gradient(180deg, oklch(0.985 0.008 75 / 0.75), oklch(0.985 0.008 75 / 0.9)), url(${heroBg})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      >
+        <p className="text-xs tracking-[0.3em] text-[--gold] mb-6 animate-fade-up">{t.inviteBadge}</p>
+        <h1 className="font-script text-6xl md:text-8xl text-[--gold] leading-none animate-fade-up mb-4">
+          {t.names}
+        </h1>
+        <GoldDivider><Heart className="w-4 h-4 fill-[--gold] text-[--gold]" /></GoldDivider>
+        <p className="text-sm md:text-base tracking-widest uppercase text-muted-foreground mt-2 animate-fade-up">
+          {t.dateLine}
+        </p>
+
+        {!opened ? (
+          <button
+            onClick={() => setOpened(true)}
+            className="mt-12 group flex flex-col items-center gap-3 animate-float-slow"
+          >
+            <span className="flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-[--gold] to-[oklch(0.5_0.11_45)] text-primary-foreground shadow-elegant transition-transform group-hover:scale-110">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="w-8 h-8">
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 118 0v4" />
+              </svg>
+            </span>
+            <span className="text-sm tracking-widest text-[--gold] uppercase mt-2">
+              {lang === "uz" ? "Qulfchani bosib, taklifnomani oching" : lang === "ru" ? "Нажмите замок, чтобы открыть" : "Tap the lock to open"}
+            </span>
+          </button>
+        ) : (
+          <div className="mt-12 flex flex-col items-center gap-2 text-[--gold] animate-fade-up">
+            <ChevronDown className="w-6 h-6 animate-bounce" />
+            <span className="text-xs tracking-widest uppercase">{t.scrollDown}</span>
+          </div>
+        )}
+      </section>
+
+      {opened && (
+        <>
+          {/* COUNTDOWN */}
+          <section className="py-20 px-6 text-center">
+            <p className="text-xs tracking-[0.3em] text-[--gold] mb-3">{t.countdownTitle}</p>
+            <GoldDivider />
+            <div className="mt-8 flex justify-center gap-3 md:gap-6 flex-wrap">
+              {[
+                { v: c.days, l: t.days },
+                { v: c.hours, l: t.hours },
+                { v: c.minutes, l: t.minutes },
+                { v: c.seconds, l: t.seconds },
+              ].map((item, i) => (
+                <div key={i} className="flex flex-col items-center min-w-[70px] md:min-w-[100px] rounded-2xl border border-[--gold]/20 bg-card px-4 py-5 shadow-soft">
+                  <span className="font-serif text-4xl md:text-6xl text-[--gold]">{String(item.v).padStart(2, "0")}</span>
+                  <span className="text-[10px] md:text-xs tracking-widest uppercase text-muted-foreground mt-2">{item.l}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="max-w-xl mx-auto mt-16">
+              <h3 className="font-serif text-3xl mb-4">{t.dearGuests}</h3>
+              <p className="text-muted-foreground leading-relaxed">{t.dearGuestsText}</p>
+            </div>
+          </section>
+
+          {/* CALENDAR */}
+          <section className="py-20 px-6 bg-[--secondary]/40">
+            <SectionTitle kicker={t.calendarKicker} title={t.calendarTitle} />
+            <div className="max-w-md mx-auto rounded-3xl bg-card border border-[--gold]/20 shadow-elegant p-6 md:p-8">
+              <div className="text-center mb-6">
+                <p className="font-serif text-2xl tracking-widest text-[--gold]">{t.monthYear}</p>
+              </div>
+              <div className="grid grid-cols-7 gap-2 text-center text-xs tracking-widest text-muted-foreground mb-3">
+                {t.weekdays.map((w) => <div key={w}>{w}</div>)}
+              </div>
+              <div className="grid grid-cols-7 gap-2 text-center">
+                {calendarDays.map((d, i) => (
+                  <div
+                    key={i}
+                    className={`aspect-square flex items-center justify-center rounded-full text-sm ${
+                      d === 17
+                        ? "bg-gradient-to-br from-[--gold] to-[oklch(0.5_0.11_45)] text-primary-foreground font-semibold relative"
+                        : d ? "text-foreground/80" : "text-transparent"
+                    }`}
+                  >
+                    {d === 17 ? (
+                      <span className="relative flex items-center justify-center">
+                        <Heart className="w-8 h-8 absolute fill-current opacity-30" />
+                        <span className="relative">{d}</span>
+                      </span>
+                    ) : d}
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-center gap-2 mt-6 text-xs text-muted-foreground">
+                <Heart className="w-3 h-3 fill-[--gold] text-[--gold]" /> {t.heartCaption}
+              </div>
+            </div>
+          </section>
+
+          {/* DETAILS */}
+          <section className="py-20 px-6">
+            <SectionTitle kicker={t.detailsKicker} title={t.detailsTitle} />
+            <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+              {[
+                { icon: MapPin, title: t.address, value: t.addressValue, extra: <a href={MAP_URL} target="_blank" rel="noopener" className="text-[--gold] text-sm mt-2 inline-block hover:underline">{t.openMap}</a> },
+                { icon: Clock, title: t.time, value: t.timeValue, extra: <p className="text-xs text-muted-foreground mt-2">{t.doorsOpen}</p> },
+                { icon: Shirt, title: t.dressCode, value: t.dressCodeValue },
+                { icon: Sparkles, title: t.format, value: t.formatValue, extra: <p className="text-xs text-muted-foreground mt-2">{t.formatSub}</p> },
+              ].map((item, i) => (
+                <div key={i} className="flex gap-4 rounded-2xl bg-card border border-[--gold]/15 p-6 shadow-soft">
+                  <div className="flex-shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-[--gold]/20 to-[--blush]/30 flex items-center justify-center text-[--gold]">
+                    <item.icon className="w-5 h-5" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-serif text-xl mb-1">{item.title}</h4>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{item.value}</p>
+                    {item.extra}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="text-center text-sm text-muted-foreground max-w-xl mx-auto mt-10 italic">{t.thanksNote}</p>
+          </section>
+
+          {/* VENUE PHOTOS */}
+          <section className="py-20 px-6 bg-[--secondary]/40">
+            <SectionTitle kicker={t.venueKicker} title={t.venueTitle} />
+            <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+              {[
+                { img: venueExterior, label: t.exterior },
+                { img: venueInterior, label: t.interior },
+              ].map((v, i) => (
+                <div key={i} className="group relative overflow-hidden rounded-3xl shadow-elegant">
+                  <img src={v.img} alt={v.label} loading="lazy" width={1280} height={896} className="w-full h-72 md:h-96 object-cover transition-transform duration-700 group-hover:scale-105" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-6 text-white">
+                    <p className="font-serif text-2xl">{v.label}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* LOCATION */}
+          <section className="py-20 px-6">
+            <SectionTitle kicker={t.locationKicker} title={t.locationTitle} />
+            <div className="max-w-2xl mx-auto rounded-3xl bg-card border border-[--gold]/20 shadow-elegant p-8 text-center">
+              <div className="flex justify-center mb-4">
+                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-[--gold] to-[oklch(0.5_0.11_45)] flex items-center justify-center text-primary-foreground">
+                  <MapPin className="w-6 h-6" />
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground mb-6">{t.addressValue}</p>
+              <a
+                href={MAP_URL}
+                target="_blank"
+                rel="noopener"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-gradient-to-r from-[--gold] to-[oklch(0.5_0.11_45)] text-primary-foreground shadow-elegant hover:opacity-90 transition"
+              >
+                <MapPin className="w-4 h-4" /> {t.buildRoute}
+              </a>
+            </div>
+          </section>
+
+          {/* RSVP */}
+          <section className="py-20 px-6 bg-[--secondary]/40">
+            <SectionTitle kicker={t.rsvpKicker} title={t.rsvpTitle} />
+            <div className="max-w-lg mx-auto rounded-3xl bg-card border border-[--gold]/20 shadow-elegant p-8">
+              {submitted ? (
+                <div className="text-center py-8">
+                  <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-[--gold] to-[oklch(0.5_0.11_45)] flex items-center justify-center text-primary-foreground mb-4">
+                    <Check className="w-8 h-8" />
+                  </div>
+                  <p className="font-serif text-2xl">{t.thanksRsvp}</p>
+                </div>
+              ) : (
+                <form onSubmit={submitRsvp} className="space-y-5">
+                  <div>
+                    <label className="text-sm text-muted-foreground">{t.guestName} <span className="text-destructive">*</span></label>
+                    <input
+                      required maxLength={100} value={name} onChange={(e) => setName(e.target.value)}
+                      className="w-full mt-2 px-4 py-3 rounded-xl border border-input bg-background focus:outline-none focus:ring-2 focus:ring-[--gold]/40"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-muted-foreground">{t.guestsCount}</label>
+                    <div className="flex items-center gap-4 mt-2">
+                      <button type="button" onClick={() => setCount(Math.max(1, count - 1))} className="w-10 h-10 rounded-full border border-[--gold]/30 hover:bg-[--gold]/10">−</button>
+                      <span className="text-2xl font-serif w-8 text-center">{count}</span>
+                      <button type="button" onClick={() => setCount(Math.min(10, count + 1))} className="w-10 h-10 rounded-full border border-[--gold]/30 hover:bg-[--gold]/10">+</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-sm text-muted-foreground">{t.attending} <span className="text-destructive">*</span></label>
+                    <div className="grid grid-cols-2 gap-3 mt-2">
+                      <button type="button" onClick={() => setAttending(true)} className={`px-4 py-3 rounded-xl border transition ${attending === true ? "bg-gradient-to-br from-[--gold] to-[oklch(0.5_0.11_45)] text-primary-foreground border-transparent" : "border-input hover:border-[--gold]/40"}`}>
+                        ✓ {t.yes}
+                      </button>
+                      <button type="button" onClick={() => setAttending(false)} className={`px-4 py-3 rounded-xl border transition ${attending === false ? "bg-foreground text-background border-transparent" : "border-input hover:border-foreground/40"}`}>
+                        ✗ {t.no}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-sm text-muted-foreground">{t.comment}</label>
+                    <textarea
+                      maxLength={500} rows={3} value={comment} onChange={(e) => setComment(e.target.value)}
+                      className="w-full mt-2 px-4 py-3 rounded-xl border border-input bg-background focus:outline-none focus:ring-2 focus:ring-[--gold]/40 resize-none"
+                    />
+                  </div>
+                  {error && <p className="text-sm text-destructive">{error}</p>}
+                  <button
+                    type="submit" disabled={submitting || !name.trim() || attending === null}
+                    className="w-full flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-gradient-to-r from-[--gold] to-[oklch(0.5_0.11_45)] text-primary-foreground shadow-elegant disabled:opacity-50 hover:opacity-90 transition"
+                  >
+                    {submitting ? t.submitting : t.submit} <Send className="w-4 h-4" />
+                  </button>
+                  <p className="text-xs text-muted-foreground text-center">* {t.required}</p>
+                </form>
+              )}
+            </div>
+          </section>
+
+          {/* GIFTS */}
+          <section className="py-20 px-6">
+            <SectionTitle kicker={t.giftsKicker} title={t.giftsTitle} />
+            <div className="max-w-2xl mx-auto text-center space-y-5 text-muted-foreground leading-relaxed">
+              <p>{t.giftText1}</p>
+              <p>{t.giftText2}</p>
+              <p className="italic text-foreground/80 pt-4 border-t border-[--gold]/20">{t.danceNote}</p>
+            </div>
+          </section>
+
+          {/* SHARE */}
+          <section className="py-20 px-6 bg-[--secondary]/40">
+            <SectionTitle kicker={t.shareKicker} title={t.shareTitle} />
+            <div className="max-w-lg mx-auto text-center">
+              <p className="text-muted-foreground mb-8">{t.shareIntro}</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <a href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener"
+                   className="px-5 py-3 rounded-full bg-[oklch(0.6_0.12_240)] text-white shadow-soft hover:opacity-90">Telegram</a>
+                <a href={`https://wa.me/?text=${encodeURIComponent(shareText + " " + shareUrl)}`} target="_blank" rel="noopener"
+                   className="px-5 py-3 rounded-full bg-[oklch(0.65_0.15_155)] text-white shadow-soft hover:opacity-90">WhatsApp</a>
+                <button
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(shareUrl);
+                    setCopied(true); setTimeout(() => setCopied(false), 2000);
+                  }}
+                  className="px-5 py-3 rounded-full border border-[--gold]/30 hover:bg-[--gold]/10 inline-flex items-center gap-2"
+                >
+                  {copied ? <><Check className="w-4 h-4" /> {t.copied}</> : <><Copy className="w-4 h-4" /> {t.copy}</>}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* GUEST LIST */}
+          <section className="py-20 px-6">
+            <SectionTitle kicker={t.guestListKicker} title={t.guestListTitle} />
+            <div className="max-w-4xl mx-auto">
+              <div className="grid grid-cols-3 gap-4 mb-6">
+                {[
+                  { label: t.total, value: stats.total, icon: Users },
+                  { label: t.confirmed, value: stats.confirmed, icon: Check },
+                  { label: t.declined, value: stats.declined, icon: CalendarIcon },
+                ].map((s, i) => (
+                  <div key={i} className="rounded-2xl bg-card border border-[--gold]/15 p-4 text-center shadow-soft">
+                    <s.icon className="w-5 h-5 mx-auto text-[--gold] mb-2" />
+                    <p className="font-serif text-3xl text-[--gold]">{s.value}</p>
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground mt-1">{s.label}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-2xl bg-card border border-[--gold]/15 shadow-soft overflow-hidden">
+                {rsvps.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-12">{t.emptyList}</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-[--secondary]/60 text-xs uppercase tracking-wider text-muted-foreground">
+                        <tr>
+                          <th className="text-left px-4 py-3">#</th>
+                          <th className="text-left px-4 py-3">{t.tableName}</th>
+                          <th className="text-center px-4 py-3">{t.tableCount}</th>
+                          <th className="text-center px-4 py-3">{t.tableStatus}</th>
+                          <th className="text-left px-4 py-3">{t.tableComment}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rsvps.map((r, i) => (
+                          <tr key={r.id} className="border-t border-border/50">
+                            <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
+                            <td className="px-4 py-3 font-medium">{r.guest_name}</td>
+                            <td className="px-4 py-3 text-center">{r.guests_count}</td>
+                            <td className="px-4 py-3 text-center">
+                              {r.attending
+                                ? <span className="inline-block px-2 py-1 text-xs rounded-full bg-[--gold]/15 text-[--gold]">✓ {t.yes}</span>
+                                : <span className="inline-block px-2 py-1 text-xs rounded-full bg-muted text-muted-foreground">✗ {t.no}</span>}
+                            </td>
+                            <td className="px-4 py-3 text-muted-foreground italic">{r.comment ?? "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* FINAL */}
+          <section className="py-24 px-6 text-center bg-gradient-to-b from-transparent via-[--blush]/20 to-[--blush]/40">
+            <GoldDivider><Heart className="w-4 h-4 fill-[--gold] text-[--gold]" /></GoldDivider>
+            <h2 className="font-script text-5xl md:text-7xl text-[--gold] mt-6 mb-6">{t.names}</h2>
+            <p className="max-w-xl mx-auto text-muted-foreground leading-relaxed">{t.finalTitle}</p>
+            <p className="mt-8 text-sm tracking-widest uppercase text-foreground/70">{t.signOff}</p>
+            <p className="mt-4 text-xs tracking-widest text-[--gold]">✦ {t.dateLine} ✦</p>
+          </section>
+        </>
+      )}
     </div>
   );
 }
