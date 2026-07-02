@@ -14,7 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      rsvps: {
+        Row: {
+          attending: boolean
+          comment: string | null
+          created_at: string
+          guest_name: string
+          guests_count: number
+          id: string
+        }
+        Insert: {
+          attending: boolean
+          comment?: string | null
+          created_at?: string
+          guest_name: string
+          guests_count?: number
+          id?: string
+        }
+        Update: {
+          attending?: boolean
+          comment?: string | null
+          created_at?: string
+          guest_name?: string
+          guests_count?: number
+          id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
