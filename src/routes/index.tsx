@@ -334,6 +334,34 @@ function InvitationPage() {
             </div>
           </section>
 
+          {/* GALLERY / MOMENTS */}
+          <section className="py-20 px-6 relative overflow-hidden">
+            <img src={floralCorner} alt="" aria-hidden="true" className="pointer-events-none absolute -top-8 -right-10 w-56 opacity-60 rotate-90 select-none" />
+            <SectionTitle kicker={t.galleryKicker} title={t.galleryTitle} />
+            <p className="text-center text-muted-foreground max-w-xl mx-auto -mt-4 mb-10 italic">{t.galleryIntro}</p>
+            <div className="max-w-5xl mx-auto grid grid-cols-6 gap-4 auto-rows-[140px] md:auto-rows-[200px]">
+              <div className="col-span-6 md:col-span-4 row-span-2 rounded-3xl overflow-hidden shadow-elegant group">
+                <img src={coupleImg} alt="Kelin va kuyov" loading="lazy" width={1280} height={896}
+                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              </div>
+              <div className="col-span-3 md:col-span-2 rounded-3xl overflow-hidden shadow-soft group">
+                <img src={bouquetImg} alt="Kelin guldastasi" loading="lazy" width={1024} height={1024}
+                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              </div>
+              <div className="col-span-3 md:col-span-2 rounded-3xl overflow-hidden shadow-soft group">
+                <img src={ringsImg} alt="Uzuklar" loading="lazy" width={1024} height={1024}
+                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              </div>
+              <div className="col-span-6 rounded-3xl overflow-hidden shadow-elegant group relative">
+                <img src={floralArch} alt="Gulli arka" loading="lazy" width={1280} height={896}
+                     className="w-full h-64 md:h-80 object-cover transition-transform duration-700 group-hover:scale-105" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                <p className="absolute bottom-5 left-6 font-script text-3xl md:text-4xl text-white drop-shadow-lg">{t.names}</p>
+              </div>
+            </div>
+          </section>
+
+
           {/* LOCATION */}
           <section className="py-20 px-6">
             <SectionTitle kicker={t.locationKicker} title={t.locationTitle} />
