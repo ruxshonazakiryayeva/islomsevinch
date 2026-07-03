@@ -71,6 +71,11 @@ export const translations = {
     tableComment: "Izoh",
     emptyList: "Hozircha javoblar yo'q",
     scrollDown: "Pastga aylantiring",
+    galleryKicker: "BIZNING LAHZALARIMIZ",
+    galleryTitle: "Sevgi hikoyasi",
+    galleryIntro: "Har bir gulda — bir orzu, har bir nigohda — bir umr.",
+    musicOn: "Musiqa yoqilgan",
+    musicOff: "Musiqa o‘chirilgan",
   },
   ru: {
     inviteBadge: "Вам пришло приглашение",
