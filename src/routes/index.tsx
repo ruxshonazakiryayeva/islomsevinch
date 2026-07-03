@@ -90,6 +90,7 @@ function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
 function InvitationPage() {
   const [lang, setLang] = useState<Lang>("uz");
   const [opened, setOpened] = useState(false);
+  const [musicOn, setMusicOn] = useState(false);
   const t = translations[lang];
   const c = useCountdown(WEDDING_DATE);
 
