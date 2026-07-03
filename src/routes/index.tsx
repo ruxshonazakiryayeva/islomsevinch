@@ -5,10 +5,18 @@ import { translations, type Lang } from "@/lib/i18n";
 import heroBg from "@/assets/hero-bg.jpg";
 import venueExterior from "@/assets/venue-exterior.jpg";
 import venueInterior from "@/assets/venue-interior.jpg";
+import coupleImg from "@/assets/couple.jpg";
+import bouquetImg from "@/assets/bouquet.jpg";
+import ringsImg from "@/assets/rings.jpg";
+import floralArch from "@/assets/floral-arch.jpg";
+import floralCorner from "@/assets/floral-corner.png";
 import {
   MapPin, Clock, Shirt, Sparkles, Heart, Copy, Check,
   ChevronDown, Send, Users, Calendar as CalendarIcon,
+  Music, VolumeX,
 } from "lucide-react";
+
+const MUSIC_VIDEO_ID = "2Bc9ET7XGDg";
 
 export const Route = createFileRoute("/")({
   component: InvitationPage,
