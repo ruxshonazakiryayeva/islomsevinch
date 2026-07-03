@@ -147,6 +147,11 @@ export const translations = {
     tableComment: "Комментарий",
     emptyList: "Пока ответов нет",
     scrollDown: "Прокрутите вниз",
+    galleryKicker: "НАШИ МГНОВЕНИЯ",
+    galleryTitle: "История любви",
+    galleryIntro: "В каждом цветке — мечта, в каждом взгляде — целая жизнь.",
+    musicOn: "Музыка включена",
+    musicOff: "Музыка выключена",
   },
   en: {
     inviteBadge: "You've been invited",
