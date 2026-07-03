@@ -182,7 +182,7 @@ function InvitationPage() {
 
         {!opened ? (
           <button
-            onClick={() => setOpened(true)}
+            onClick={() => { setOpened(true); setMusicOn(true); }}
             className="mt-12 group flex flex-col items-center gap-3 animate-float-slow"
           >
             <span className="flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-[--gold] to-[oklch(0.5_0.11_45)] text-primary-foreground shadow-elegant transition-transform group-hover:scale-110">
