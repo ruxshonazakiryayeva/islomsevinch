@@ -162,6 +162,28 @@ function InvitationPage() {
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       <LangSwitcher lang={lang} setLang={setLang} />
 
+      {/* Music player (hidden YouTube iframe) */}
+      {opened && (
+        <div className="fixed bottom-5 right-5 z-50">
+          <button
+            onClick={() => setMusicOn((m) => !m)}
+            title={musicOn ? t.musicOn : t.musicOff}
+            className="w-12 h-12 rounded-full bg-gradient-to-br from-[--gold] to-[oklch(0.5_0.11_45)] text-primary-foreground shadow-elegant flex items-center justify-center hover:scale-110 transition-transform"
+          >
+            {musicOn ? <Music className="w-5 h-5 animate-pulse" /> : <VolumeX className="w-5 h-5" />}
+          </button>
+          {musicOn && (
+            <iframe
+              title="wedding-music"
+              className="absolute w-0 h-0 opacity-0 pointer-events-none"
+              src={`https://www.youtube.com/embed/${MUSIC_VIDEO_ID}?autoplay=1&loop=1&playlist=${MUSIC_VIDEO_ID}&controls=0&modestbranding=1`}
+              allow="autoplay; encrypted-media"
+            />
+          )}
+        </div>
+      )}
+
+
       {/* HERO / LOCK SCREEN */}
       <section
         className="relative min-h-screen flex flex-col items-center justify-center px-6 text-center"
