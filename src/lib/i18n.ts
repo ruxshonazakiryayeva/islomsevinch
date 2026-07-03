@@ -223,6 +223,11 @@ export const translations = {
     tableComment: "Comment",
     emptyList: "No responses yet",
     scrollDown: "Scroll down",
+    galleryKicker: "OUR MOMENTS",
+    galleryTitle: "A love story",
+    galleryIntro: "In every flower — a dream, in every glance — a lifetime.",
+    musicOn: "Music on",
+    musicOff: "Music off",
   },
 } as const;
 
