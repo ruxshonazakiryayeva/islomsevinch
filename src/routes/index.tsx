@@ -5,10 +5,18 @@ import { translations, type Lang } from "@/lib/i18n";
 import heroBg from "@/assets/hero-bg.jpg";
 import venueExterior from "@/assets/venue-exterior.jpg";
 import venueInterior from "@/assets/venue-interior.jpg";
+import coupleImg from "@/assets/couple.jpg";
+import bouquetImg from "@/assets/bouquet.jpg";
+import ringsImg from "@/assets/rings.jpg";
+import floralArch from "@/assets/floral-arch.jpg";
+import floralCorner from "@/assets/floral-corner.png";
 import {
   MapPin, Clock, Shirt, Sparkles, Heart, Copy, Check,
   ChevronDown, Send, Users, Calendar as CalendarIcon,
+  Music, VolumeX,
 } from "lucide-react";
+
+const MUSIC_VIDEO_ID = "2Bc9ET7XGDg";
 
 export const Route = createFileRoute("/")({
   component: InvitationPage,
@@ -82,6 +90,7 @@ function SectionTitle({ kicker, title }: { kicker: string; title: string }) {
 function InvitationPage() {
   const [lang, setLang] = useState<Lang>("uz");
   const [opened, setOpened] = useState(false);
+  const [musicOn, setMusicOn] = useState(false);
   const t = translations[lang];
   const c = useCountdown(WEDDING_DATE);
 
@@ -153,6 +162,28 @@ function InvitationPage() {
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       <LangSwitcher lang={lang} setLang={setLang} />
 
+      {/* Music player (hidden YouTube iframe) */}
+      {opened && (
+        <div className="fixed bottom-5 right-5 z-50">
+          <button
+            onClick={() => setMusicOn((m) => !m)}
+            title={musicOn ? t.musicOn : t.musicOff}
+            className="w-12 h-12 rounded-full bg-gradient-to-br from-[--gold] to-[oklch(0.5_0.11_45)] text-primary-foreground shadow-elegant flex items-center justify-center hover:scale-110 transition-transform"
+          >
+            {musicOn ? <Music className="w-5 h-5 animate-pulse" /> : <VolumeX className="w-5 h-5" />}
+          </button>
+          {musicOn && (
+            <iframe
+              title="wedding-music"
+              className="absolute w-0 h-0 opacity-0 pointer-events-none"
+              src={`https://www.youtube.com/embed/${MUSIC_VIDEO_ID}?autoplay=1&loop=1&playlist=${MUSIC_VIDEO_ID}&controls=0&modestbranding=1`}
+              allow="autoplay; encrypted-media"
+            />
+          )}
+        </div>
+      )}
+
+
       {/* HERO / LOCK SCREEN */}
       <section
         className="relative min-h-screen flex flex-col items-center justify-center px-6 text-center"
@@ -162,6 +193,10 @@ function InvitationPage() {
           backgroundPosition: "center",
         }}
       >
+        {/* Decorative floral corners */}
+        <img src={floralCorner} alt="" aria-hidden="true" className="pointer-events-none absolute top-0 left-0 w-40 md:w-64 opacity-80 select-none" />
+        <img src={floralCorner} alt="" aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 w-40 md:w-64 opacity-80 select-none rotate-180" />
+
         <p className="text-xs tracking-[0.3em] text-[--gold] mb-6 animate-fade-up">{t.inviteBadge}</p>
         <h1 className="font-script text-6xl md:text-8xl text-[--gold] leading-none animate-fade-up mb-4">
           {t.names}
@@ -173,7 +208,7 @@ function InvitationPage() {
 
         {!opened ? (
           <button
-            onClick={() => setOpened(true)}
+            onClick={() => { setOpened(true); setMusicOn(true); }}
             className="mt-12 group flex flex-col items-center gap-3 animate-float-slow"
           >
             <span className="flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-[--gold] to-[oklch(0.5_0.11_45)] text-primary-foreground shadow-elegant transition-transform group-hover:scale-110">
@@ -298,6 +333,34 @@ function InvitationPage() {
               ))}
             </div>
           </section>
+
+          {/* GALLERY / MOMENTS */}
+          <section className="py-20 px-6 relative overflow-hidden">
+            <img src={floralCorner} alt="" aria-hidden="true" className="pointer-events-none absolute -top-8 -right-10 w-56 opacity-60 rotate-90 select-none" />
+            <SectionTitle kicker={t.galleryKicker} title={t.galleryTitle} />
+            <p className="text-center text-muted-foreground max-w-xl mx-auto -mt-4 mb-10 italic">{t.galleryIntro}</p>
+            <div className="max-w-5xl mx-auto grid grid-cols-6 gap-4 auto-rows-[140px] md:auto-rows-[200px]">
+              <div className="col-span-6 md:col-span-4 row-span-2 rounded-3xl overflow-hidden shadow-elegant group">
+                <img src={coupleImg} alt="Kelin va kuyov" loading="lazy" width={1280} height={896}
+                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              </div>
+              <div className="col-span-3 md:col-span-2 rounded-3xl overflow-hidden shadow-soft group">
+                <img src={bouquetImg} alt="Kelin guldastasi" loading="lazy" width={1024} height={1024}
+                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              </div>
+              <div className="col-span-3 md:col-span-2 rounded-3xl overflow-hidden shadow-soft group">
+                <img src={ringsImg} alt="Uzuklar" loading="lazy" width={1024} height={1024}
+                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+              </div>
+              <div className="col-span-6 rounded-3xl overflow-hidden shadow-elegant group relative">
+                <img src={floralArch} alt="Gulli arka" loading="lazy" width={1280} height={896}
+                     className="w-full h-64 md:h-80 object-cover transition-transform duration-700 group-hover:scale-105" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                <p className="absolute bottom-5 left-6 font-script text-3xl md:text-4xl text-white drop-shadow-lg">{t.names}</p>
+              </div>
+            </div>
+          </section>
+
 
           {/* LOCATION */}
           <section className="py-20 px-6">

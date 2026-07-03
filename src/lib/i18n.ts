@@ -71,6 +71,11 @@ export const translations = {
     tableComment: "Izoh",
     emptyList: "Hozircha javoblar yo'q",
     scrollDown: "Pastga aylantiring",
+    galleryKicker: "BIZNING LAHZALARIMIZ",
+    galleryTitle: "Sevgi hikoyasi",
+    galleryIntro: "Har bir gulda — bir orzu, har bir nigohda — bir umr.",
+    musicOn: "Musiqa yoqilgan",
+    musicOff: "Musiqa o‘chirilgan",
   },
   ru: {
     inviteBadge: "Вам пришло приглашение",
@@ -142,6 +147,11 @@ export const translations = {
     tableComment: "Комментарий",
     emptyList: "Пока ответов нет",
     scrollDown: "Прокрутите вниз",
+    galleryKicker: "НАШИ МГНОВЕНИЯ",
+    galleryTitle: "История любви",
+    galleryIntro: "В каждом цветке — мечта, в каждом взгляде — целая жизнь.",
+    musicOn: "Музыка включена",
+    musicOff: "Музыка выключена",
   },
   en: {
     inviteBadge: "You've been invited",
@@ -213,6 +223,11 @@ export const translations = {
     tableComment: "Comment",
     emptyList: "No responses yet",
     scrollDown: "Scroll down",
+    galleryKicker: "OUR MOMENTS",
+    galleryTitle: "A love story",
+    galleryIntro: "In every flower — a dream, in every glance — a lifetime.",
+    musicOn: "Music on",
+    musicOff: "Music off",
   },
 } as const;
 
