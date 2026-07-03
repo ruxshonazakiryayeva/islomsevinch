@@ -80,9 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Islom & Sevinch — Taklifnoma" },
       { name: "description", content: "Islom va Sevinchning to'y taklifnomasi — 17-avgust 2026, 18:00. Sizning ishtirokingiz — biz uchun eng qadrli sovg'a." },
       { property: "og:title", content: "Islom & Sevinch — Taklifnoma" },
-      { property: "og:description", content: "17-avgust 2026, 18:00 · Sizni to'yimizga taklif qilamiz" },
+      { property: "og:description", content: "Islom va Sevinchning to'y taklifnomasi — 17-avgust 2026, 18:00. Sizning ishtirokingiz — biz uchun eng qadrli sovg'a." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Islom & Sevinch — Taklifnoma" },
+      { name: "twitter:description", content: "Islom va Sevinchning to'y taklifnomasi — 17-avgust 2026, 18:00. Sizning ishtirokingiz — biz uchun eng qadrli sovg'a." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/e62f57dd-02c6-49f9-bcba-0b4b7a3a188a/id-preview-7697f9ac--fed3aca6-c3f3-44fd-b94e-02603c8218d6.lovable.app-1783065695862.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/e62f57dd-02c6-49f9-bcba-0b4b7a3a188a/id-preview-7697f9ac--fed3aca6-c3f3-44fd-b94e-02603c8218d6.lovable.app-1783065695862.png" },
     ],
     links: [
       {
