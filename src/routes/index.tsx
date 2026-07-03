@@ -193,6 +193,10 @@ function InvitationPage() {
           backgroundPosition: "center",
         }}
       >
+        {/* Decorative floral corners */}
+        <img src={floralCorner} alt="" aria-hidden="true" className="pointer-events-none absolute top-0 left-0 w-40 md:w-64 opacity-80 select-none" />
+        <img src={floralCorner} alt="" aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 w-40 md:w-64 opacity-80 select-none rotate-180" />
+
         <p className="text-xs tracking-[0.3em] text-[--gold] mb-6 animate-fade-up">{t.inviteBadge}</p>
         <h1 className="font-script text-6xl md:text-8xl text-[--gold] leading-none animate-fade-up mb-4">
           {t.names}
