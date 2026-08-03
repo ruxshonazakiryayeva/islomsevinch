@@ -13,10 +13,12 @@ import floralCorner from "@/assets/floral-corner.png";
 import {
   MapPin, Clock, Shirt, Sparkles, Heart, Copy, Check,
   ChevronDown, Send, Users, Calendar as CalendarIcon,
-  Music, VolumeX,
+  Music, VolumeX, Lock,
 } from "lucide-react";
 
 const MUSIC_VIDEO_ID = "2Bc9ET7XGDg";
+const ADMIN_PASSWORD = "1317";
+const MAIN_SITE_URL = "https://webinvite-six.vercel.app/";
 
 export const Route = createFileRoute("/")({
   component: InvitationPage,
@@ -128,6 +130,21 @@ function InvitationPage() {
   const [copied, setCopied] = useState(false);
   const shareUrl = typeof window !== "undefined" ? window.location.href : "";
   const shareText = `${t.names} — ${t.dateLine}`;
+
+  // Admin gate
+  const [adminOverlay, setAdminOverlay] = useState(false);
+  const [adminPass, setAdminPass] = useState("");
+  const [adminErr, setAdminErr] = useState(false);
+  const [adminDash, setAdminDash] = useState(false);
+  const tryAdminLogin = () => {
+    if (adminPass === ADMIN_PASSWORD) {
+      setAdminOverlay(false);
+      setAdminErr(false);
+      setAdminDash(true);
+    } else {
+      setAdminErr(true);
+    }
+  };
 
   async function submitRsvp(e: React.FormEvent) {
     e.preventDefault();
@@ -475,60 +492,6 @@ function InvitationPage() {
             </div>
           </section>
 
-          {/* GUEST LIST */}
-          <section className="py-20 px-6">
-            <SectionTitle kicker={t.guestListKicker} title={t.guestListTitle} />
-            <div className="max-w-4xl mx-auto">
-              <div className="grid grid-cols-3 gap-4 mb-6">
-                {[
-                  { label: t.total, value: stats.total, icon: Users },
-                  { label: t.confirmed, value: stats.confirmed, icon: Check },
-                  { label: t.declined, value: stats.declined, icon: CalendarIcon },
-                ].map((s, i) => (
-                  <div key={i} className="rounded-2xl bg-card border border-[--gold]/15 p-4 text-center shadow-soft">
-                    <s.icon className="w-5 h-5 mx-auto text-[--gold] mb-2" />
-                    <p className="font-serif text-3xl text-[--gold]">{s.value}</p>
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground mt-1">{s.label}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="rounded-2xl bg-card border border-[--gold]/15 shadow-soft overflow-hidden">
-                {rsvps.length === 0 ? (
-                  <p className="text-center text-muted-foreground py-12">{t.emptyList}</p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className="bg-[--secondary]/60 text-xs uppercase tracking-wider text-muted-foreground">
-                        <tr>
-                          <th className="text-left px-4 py-3">#</th>
-                          <th className="text-left px-4 py-3">{t.tableName}</th>
-                          <th className="text-center px-4 py-3">{t.tableCount}</th>
-                          <th className="text-center px-4 py-3">{t.tableStatus}</th>
-                          <th className="text-left px-4 py-3">{t.tableComment}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rsvps.map((r, i) => (
-                          <tr key={r.id} className="border-t border-border/50">
-                            <td className="px-4 py-3 text-muted-foreground">{i + 1}</td>
-                            <td className="px-4 py-3 font-medium">{r.guest_name}</td>
-                            <td className="px-4 py-3 text-center">{r.guests_count}</td>
-                            <td className="px-4 py-3 text-center">
-                              {r.attending
-                                ? <span className="inline-block px-2 py-1 text-xs rounded-full bg-[--gold]/15 text-[--gold]">✓ {t.yes}</span>
-                                : <span className="inline-block px-2 py-1 text-xs rounded-full bg-muted text-muted-foreground">✗ {t.no}</span>}
-                            </td>
-                            <td className="px-4 py-3 text-muted-foreground italic">{r.comment ?? "—"}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-
           {/* FINAL */}
           <section className="py-24 px-6 text-center bg-gradient-to-b from-transparent via-[--blush]/20 to-[--blush]/40">
             <GoldDivider><Heart className="w-4 h-4 fill-[--gold] text-[--gold]" /></GoldDivider>
@@ -537,6 +500,102 @@ function InvitationPage() {
             <p className="mt-8 text-sm tracking-widest uppercase text-foreground/70">{t.signOff}</p>
             <p className="mt-4 text-xs tracking-widest text-[--gold]">✦ {t.dateLine} ✦</p>
           </section>
+
+          <footer className="relative py-10 px-6 text-center">
+            <div className="flex flex-col items-center gap-3.5">
+              <button
+                type="button"
+                className="admin-key"
+                title="Admin"
+                onClick={() => {
+                  setAdminOverlay(true);
+                  setAdminPass("");
+                  setAdminErr(false);
+                }}
+              >
+                <Lock className="h-4 w-4" />
+              </button>
+              <a href={MAIN_SITE_URL} target="_blank" rel="noopener noreferrer" className="wi-link-btn">
+                WI
+              </a>
+            </div>
+          </footer>
+
+          {adminOverlay && (
+            <div
+              className="admin-overlay"
+              onClick={(e) => { if (e.target === e.currentTarget) setAdminOverlay(false); }}
+            >
+              <div className="admin-box">
+                <h3>Admin panel</h3>
+                <label className="admin-box-label">Parol</label>
+                <input
+                  type="password"
+                  value={adminPass}
+                  onChange={(e) => setAdminPass(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && tryAdminLogin()}
+                  autoFocus
+                />
+                {adminErr && <p className="admin-err">Parol noto'g'ri.</p>}
+                <div className="admin-box-actions">
+                  <button type="button" className="btn-back" onClick={() => setAdminOverlay(false)}>
+                    Yopish
+                  </button>
+                  <button type="button" className="wi-link-btn admin-box-submit" onClick={tryAdminLogin}>
+                    Kirish
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {adminDash && (
+            <div className="admin-dash">
+              <div className="admin-dash-inner">
+                <div className="admin-dash-head">
+                  <h2>Admin panel</h2>
+                  <button type="button" className="btn-back" onClick={() => setAdminDash(false)}>
+                    Yopish
+                  </button>
+                </div>
+                <div className="admin-stats">
+                  <div className="admin-stat-card">
+                    <b>{stats.confirmed + stats.declined}</b>
+                    <span>Javoblar</span>
+                  </div>
+                  <div className="admin-stat-card">
+                    <b>{stats.total}</b>
+                    <span>Jami mehmonlar</span>
+                  </div>
+                </div>
+                {rsvps.length === 0 ? (
+                  <p className="admin-note">{t.emptyList}</p>
+                ) : (
+                  <div className="admin-rsvp-list">
+                    {rsvps.map((r) => (
+                      <div className="admin-rsvp-card" key={r.id}>
+                        <div className="admin-rsvp-row">
+                          <span className="admin-rsvp-name">{r.guest_name}</span>
+                          <span className={"admin-rsvp-badge " + (r.attending ? "admin-rsvp-badge-yes" : "admin-rsvp-badge-no")}>
+                            {r.attending ? "Ha, albatta" : "Afsuski, yo'q"}
+                          </span>
+                        </div>
+                        <div className="admin-rsvp-row">
+                          <span className="admin-rsvp-date">
+                            {new Date(r.created_at).toLocaleString("uz-UZ")}
+                          </span>
+                          {r.attending && r.guests_count > 1 && (
+                            <span className="admin-rsvp-guests">× {r.guests_count}</span>
+                          )}
+                        </div>
+                        {r.comment && <p className="admin-rsvp-comment">{r.comment}</p>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
