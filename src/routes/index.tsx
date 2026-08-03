@@ -19,6 +19,7 @@ import {
 const MUSIC_VIDEO_ID = "2Bc9ET7XGDg";
 const ADMIN_PASSWORD = "1317";
 const MAIN_SITE_URL = "https://webinvite-six.vercel.app/";
+const INVITATION_KEY = "islom_sevinch";
 
 export const Route = createFileRoute("/")({
   component: InvitationPage,
@@ -107,18 +108,27 @@ function InvitationPage() {
 
   // Guest list
   const [rsvps, setRsvps] = useState<Rsvp[]>([]);
-  useEffect(() => {
-    supabase.from("rsvps").select("*").order("created_at", { ascending: false }).then(({ data }) => {
-      if (data) setRsvps(data as Rsvp[]);
-    });
-    const ch = supabase
-      .channel("rsvps-live")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "rsvps" }, (p) => {
-        setRsvps((prev) => [p.new as Rsvp, ...prev]);
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, []);
+  const loadRsvps = () => {
+    supabase
+      .from("invitation_rsvp")
+      .select("*")
+      .eq("invitation", INVITATION_KEY)
+      .order("created_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (error) { console.error("[rsvp] load error", error); return; }
+        setRsvps(
+          (data || []).map((row: any) => ({
+            id: row.id,
+            guest_name: row.name,
+            guests_count: row.guests ?? 1,
+            attending: row.attendance === "yes",
+            comment: row.comment,
+            created_at: row.created_at,
+          })),
+        );
+      });
+  };
+  useEffect(() => { loadRsvps(); }, []);
 
   const stats = useMemo(() => {
     const confirmed = rsvps.filter((r) => r.attending);
@@ -140,6 +150,7 @@ function InvitationPage() {
     if (adminPass === ADMIN_PASSWORD) {
       setAdminOverlay(false);
       setAdminErr(false);
+      loadRsvps();
       setAdminDash(true);
     } else {
       setAdminErr(true);
@@ -151,10 +162,11 @@ function InvitationPage() {
     setError(null);
     if (!name.trim() || attending === null) return;
     setSubmitting(true);
-    const { error } = await supabase.from("rsvps").insert({
-      guest_name: name.trim().slice(0, 100),
-      guests_count: count,
-      attending,
+    const { error } = await supabase.from("invitation_rsvp").insert({
+      invitation: INVITATION_KEY,
+      name: name.trim().slice(0, 100),
+      guests: count,
+      attendance: attending ? "yes" : "no",
       comment: comment.trim() ? comment.trim().slice(0, 500) : null,
     });
     setSubmitting(false);
